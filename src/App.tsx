@@ -26,6 +26,7 @@ import { PackGridModal } from "./components/PackGridModal";
 import { StudioCanvas } from "./components/StudioCanvas";
 import {
   AdvancedFiltersSheet,
+  BatchCompareModal,
   BundleShareModal,
   DiffTemplateModal,
   MatchReportModal,
