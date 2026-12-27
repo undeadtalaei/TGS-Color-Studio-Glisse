@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button, Glass, Input, Switch } from "glisse";
+import { Button, Input, Switch } from "glisse";
 import { Concepts, Utils, type LottieJSON } from "../core/headless";
 import { DiffIcon, DownloadIcon, ShareIcon, TrashIcon } from "./Icons";
 
@@ -54,34 +54,34 @@ export function MoreView({
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       {/* 4 Telegram Spec Glass Cards */}
       <div className="stats-4">
-        <Glass variant="regular" style={{ borderRadius: 22, padding: 14 }}>
+        <div className="surface-card compact">
           <div style={{ fontSize: 11, color: "var(--lg-muted)" }}>حجم تلگرام (سقف 64KB)</div>
           <div className="mono" style={{ fontSize: 18, fontWeight: 800, marginTop: 4, color: estimatedBytes <= 64 * 1024 ? "var(--accent-ok)" : "var(--accent-err)" }}>
             {workingLottie ? Utils.formatBytes(estimatedBytes) : "-- KB"}
           </div>
-        </Glass>
-        <Glass variant="regular" style={{ borderRadius: 22, padding: 14 }}>
+        </div>
+        <div className="surface-card compact">
           <div style={{ fontSize: 11, color: "var(--lg-muted)" }}>اندازه تصویر</div>
           <div className="mono" style={{ fontSize: 18, fontWeight: 800, marginTop: 4 }}>
             {workingLottie ? `${workingLottie.w || 0}×${workingLottie.h || 0}` : "512×512"}
           </div>
-        </Glass>
-        <Glass variant="regular" style={{ borderRadius: 22, padding: 14 }}>
+        </div>
+        <div className="surface-card compact">
           <div style={{ fontSize: 11, color: "var(--lg-muted)" }}>سرعت فریم</div>
           <div className="mono" style={{ fontSize: 18, fontWeight: 800, marginTop: 4 }}>
             {workingLottie ? `${fps} FPS` : "--"}
           </div>
-        </Glass>
-        <Glass variant="regular" style={{ borderRadius: 22, padding: 14 }}>
+        </div>
+        <div className="surface-card compact">
           <div style={{ fontSize: 11, color: "var(--lg-muted)" }}>مدت انیمیشن</div>
           <div className="mono" style={{ fontSize: 18, fontWeight: 800, marginTop: 4 }}>
             {workingLottie ? `${dur.toFixed(1)}s` : "--"}
           </div>
-        </Glass>
+        </div>
       </div>
 
       {/* Export Current Sticker */}
-      <Glass variant="regular" style={{ borderRadius: 28, padding: 16 }}>
+      <div className="surface-card">
         <div className="glass-card-inner">
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
             <span style={{ fontSize: 14.5, fontWeight: 800 }}>ذخیره استیکر فعلی</span>
@@ -107,10 +107,10 @@ export function MoreView({
             دانلود فایل خام (.json)
           </Button>
         </div>
-      </Glass>
+      </div>
 
       {/* Templates & Bundles Management */}
-      <Glass variant="regular" style={{ borderRadius: 28, padding: 16 }}>
+      <div className="surface-card">
         <div className="glass-card-inner">
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
             <span style={{ fontSize: 14.5, fontWeight: 800 }}>قالب‌های شخصی و اشتراک‌گذاری</span>
@@ -170,10 +170,10 @@ export function MoreView({
             </div>
           )}
         </div>
-      </Glass>
+      </div>
 
       {/* Glisse Appearance Settings */}
-      <Glass variant="regular" style={{ borderRadius: 28, padding: 16 }}>
+      <div className="surface-card">
         <div className="glass-card-inner">
           <span style={{ fontSize: 14.5, fontWeight: 800 }}>تنظیمات ظاهر Glisse</span>
           <div className="setting-row">
@@ -186,7 +186,7 @@ export function MoreView({
             </label>
           </div>
         </div>
-      </Glass>
+      </div>
     </div>
   );
 }

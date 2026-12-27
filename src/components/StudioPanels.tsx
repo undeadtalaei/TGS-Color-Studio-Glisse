@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Button, Glass, SearchField, SegmentedControl } from "glisse";
+import { Button, SearchField, SegmentedControl } from "glisse";
+import { InlineColorPicker } from "./InlineColorPicker";
 import {
   ColorMath,
   Concepts,
@@ -46,6 +47,18 @@ const FEATURED_DUCKS = [
   { id: "cpt_builtin_utya_red", label: "قرمز", body: "#DD0412", stroke: "#B20B14", beak: "#1DD6D6" },
 ];
 
+
+const _svgCache = new Map<string, string>();
+function getCachedThemeSvg(c: ConceptTemplate, shape: "prism" | "ghost" | "emblem"): string {
+  const key = `${c.id}_${shape}`;
+  let html = _svgCache.get(key);
+  if (!html) {
+    html = renderThemeSampleSvg(c, shape);
+    _svgCache.set(key, html);
+  }
+  return html;
+}
+
 export function StudioPanels({
   studioTab,
   onStudioTabChange,
@@ -74,6 +87,8 @@ export function StudioPanels({
   const [search, setSearch] = useState("");
   const [groupFilter, setGroupFilter] = useState("ALL");
   const [previewShape, setPreviewShape] = useState<"prism" | "ghost" | "emblem">("prism");
+  const [openPickerHex, setOpenPickerHex] = useState<string | null>(null);
+  const [showAllTemplates, setShowAllTemplates] = useState(false);
 
   const allConcepts = useMemo(() => Concepts.getAll(), [conceptsVersion]);
   const groups = useMemo(() => Concepts.getGroups(), [conceptsVersion]);
@@ -112,7 +127,7 @@ export function StudioPanels({
     <div className="studio-col">
       {/* Smart Utya Duck Auto-Detection Banner */}
       {originalLottie && detectedPack?.id === "utya_duck" && (
-        <Glass variant="regular" tint="#ffd527" style={{ borderRadius: 24, padding: "12px 14px" }}>
+        <div className="surface-card compact tint-duck">
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 9, minWidth: 0 }}>
               <span style={{ fontSize: 22 }}>{detectedPack.icon}</span>
@@ -137,7 +152,7 @@ export function StudioPanels({
               </Button>
             </div>
           </div>
-        </Glass>
+        </div>
       )}
 
       {/* Glisse SegmentedControl: رنگ‌ها | تم آماده */}
@@ -154,7 +169,7 @@ export function StudioPanels({
         style={{ width: "100%" }}
       />
 
-      <Glass variant="regular" style={{ borderRadius: 28, padding: 14 }}>
+      <div className="surface-card">
         {studioTab === "palette" ? (
           <div className="glass-card-inner">
             {originalLottie && (
@@ -189,72 +204,88 @@ export function StudioPanels({
                   const eff = getEffectiveColor(cl);
                   const locked = isLocked(cl.hex);
                   const modified = eff !== cl.hex && !locked;
+                  const isPickerOpen = openPickerHex === cl.hex && !locked;
                   return (
-                    <div key={cl.hex} className={`color-row ${locked ? "locked" : ""}`}>
-                      <div className="color-row-left">
-                        <div className="swatch-btn" title={locked ? "قفل شده" : "لمس برای تغییر رنگ"}>
-                          <div style={{ width: "100%", height: "100%", background: eff }} />
-                          {!locked && (
-                            <input
-                              type="color"
-                              value={eff}
-                              aria-label={`تغییر رنگ ${idx + 1}`}
-                              onChange={(e) => onChangeColor(cl.hex, ColorMath.normalizeHex(e.target.value))}
-                            />
-                          )}
+                    <div key={cl.hex} style={{ display: "flex", flexDirection: "column" }}>
+                      <div
+                        className={`color-row ${locked ? "locked" : ""}`}
+                        style={{ cursor: locked ? "default" : "pointer" }}
+                        onClick={() => {
+                          if (!locked) setOpenPickerHex((cur) => (cur === cl.hex ? null : cl.hex));
+                        }}
+                      >
+                        <div className="color-row-left">
+                          <div className="swatch-btn" title={locked ? "قفل شده" : "لمس برای تغییر رنگ درجا"}>
+                            <div style={{ width: "100%", height: "100%", background: eff }} />
+                          </div>
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                              {modified && (
+                                <>
+                                  <span className="swatch-mini" style={{ background: cl.hex }} />
+                                  <span style={{ fontSize: 11, opacity: 0.5 }}>➔</span>
+                                </>
+                              )}
+                              <button
+                                type="button"
+                                className="mono"
+                                style={{
+                                  border: "none",
+                                  background: "transparent",
+                                  padding: 0,
+                                  color: "inherit",
+                                  fontSize: 13,
+                                  fontWeight: 700,
+                                  cursor: "copy",
+                                }}
+                                title="کپی کد رنگ"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  navigator.clipboard?.writeText(eff).catch(() => {});
+                                  onToast(`کد رنگ کپی شد: ${eff}`, "info");
+                                }}
+                              >
+                                {eff}
+                              </button>
+                            </div>
+                            <div style={{ fontSize: 11, color: "var(--lg-muted)" }}>
+                              رنگ {idx + 1} {locked ? "• قفل‌شده (محافظت)" : modified ? "• تغییر یافته" : "• لمس برای ویرایش"}
+                            </div>
+                          </div>
                         </div>
-                        <div style={{ minWidth: 0 }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                            {modified && (
-                              <>
-                                <span className="swatch-mini" style={{ background: cl.hex }} />
-                                <span style={{ fontSize: 11, opacity: 0.5 }}>➔</span>
-                              </>
-                            )}
+
+                        <div className="color-row-actions" onClick={(e) => e.stopPropagation()}>
+                          <button
+                            type="button"
+                            className={`mini-pill-btn icon-only ${locked ? "primary" : ""}`}
+                            aria-label={locked ? "باز کردن قفل رنگ" : "قفل کردن رنگ"}
+                            onClick={() => {
+                              if (!locked && openPickerHex === cl.hex) setOpenPickerHex(null);
+                              onToggleLockColor(cl.hex);
+                            }}
+                          >
+                            <LockIcon locked={locked} />
+                          </button>
+                          {modified && (
                             <button
                               type="button"
-                              className="mono"
-                              style={{
-                                border: "none",
-                                background: "transparent",
-                                padding: 0,
-                                color: "inherit",
-                                fontSize: 13,
-                                fontWeight: 700,
-                                cursor: "copy",
-                              }}
-                              title="کپی کد رنگ"
-                              onClick={() => {
-                                navigator.clipboard?.writeText(eff).catch(() => {});
-                                onToast(`کد رنگ کپی شد: ${eff}`, "info");
-                              }}
+                              className="mini-pill-btn icon-only"
+                              aria-label="برگشت به رنگ قبل"
+                              onClick={() => onResetColor(cl.hex)}
                             >
-                              {eff}
+                              <ResetIcon />
                             </button>
-                          </div>
-                          <div style={{ fontSize: 11, color: "var(--lg-muted)" }}>
-                            رنگ {idx + 1} {locked ? "• قفل‌شده (محافظت)" : modified ? "• تغییر یافته" : ""}
-                          </div>
+                          )}
                         </div>
                       </div>
 
-                      <div className="color-row-actions">
-                        <Button
-                          size="sm"
-                          variant={locked ? "filled" : "glass"}
-                          icon={<LockIcon locked={locked} />}
-                          aria-label={locked ? "باز کردن قفل رنگ" : "قفل کردن رنگ"}
-                          onClick={() => onToggleLockColor(cl.hex)}
+                      {isPickerOpen && (
+                        <InlineColorPicker
+                          value={eff}
+                          onChange={(nextHex) => onChangeColor(cl.hex, nextHex)}
+                          onClose={() => setOpenPickerHex(null)}
                         />
-                        {modified && (
-                          <Button
-                            size="sm"
-                            icon={<ResetIcon />}
-                            aria-label="برگشت به رنگ قبل"
-                            onClick={() => onResetColor(cl.hex)}
-                          />
-                        )}
-                      </div>
+                      )}
                     </div>
                   );
                 })}
@@ -323,7 +354,7 @@ export function StudioPanels({
                     >
                       <div
                         className="rec-thumb"
-                        dangerouslySetInnerHTML={{ __html: renderThemeSampleSvg(c, previewShape) }}
+                        dangerouslySetInnerHTML={{ __html: getCachedThemeSvg(c, previewShape) }}
                       />
                       <span className="rec-name">{c.name.replace(/\s*\([^)]*\)/g, "")}</span>
                     </button>
@@ -390,7 +421,7 @@ export function StudioPanels({
 
             {/* 104-Template Scrollable Gallery */}
             <div className="templates-scroll">
-              {filteredConcepts.map((c: ConceptTemplate) => {
+              {(showAllTemplates || search.trim() || groupFilter !== "ALL" ? filteredConcepts : filteredConcepts.slice(0, 24)).map((c: ConceptTemplate) => {
                 const isAct = activeConceptId === c.id;
                 const swatches = c.palette?.length ? c.palette : (c.mappings || []).map((m) => m.target);
                 return (
@@ -402,7 +433,7 @@ export function StudioPanels({
                   >
                     <div
                       className="tpl-thumb"
-                      dangerouslySetInnerHTML={{ __html: renderThemeSampleSvg(c, previewShape) }}
+                      dangerouslySetInnerHTML={{ __html: getCachedThemeSvg(c, previewShape) }}
                     />
                     <div className="tpl-body">
                       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
@@ -425,6 +456,16 @@ export function StudioPanels({
                   </button>
                 );
               })}
+              {!showAllTemplates && !search.trim() && groupFilter === "ALL" && filteredConcepts.length > 24 && (
+                <button
+                  type="button"
+                  className="mini-pill-btn"
+                  style={{ width: "100%", height: 38, marginTop: 4 }}
+                  onClick={() => setShowAllTemplates(true)}
+                >
+                  نمایش همه {filteredConcepts.length} قالب آماده
+                </button>
+              )}
             </div>
 
             <Button variant="filled" size="md" icon={<PlusIcon />} onClick={onOpenSaveConcept} style={{ width: "100%" }}>
@@ -432,7 +473,7 @@ export function StudioPanels({
             </Button>
           </div>
         )}
-      </Glass>
+      </div>
     </div>
   );
 }

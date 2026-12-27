@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Button, Input, Modal, SegmentedControl, Select, Sheet, Slider, Switch } from "glisse";
+import { Button, Combobox, Input, Modal, SegmentedControl, Sheet, Slider, Switch } from "glisse";
 import {
   ColorMath,
   Concepts,
@@ -308,16 +308,18 @@ export function DiffTemplateModal({
               )}
 
               <Input aria-label="نام قالب جدید" placeholder="اسم قالب (مثلاً قالب اردک من)" value={tplName} onValueChange={setTplName} />
-              <Select
+              <SegmentedControl
+                dir="ltr"
                 aria-label="حساسیت تشخیص رنگ"
                 size="sm"
                 value={tol}
                 onValueChange={setTol}
                 items={[
-                  { value: "0", label: "فقط عین همین رنگ" },
-                  { value: "2", label: "دقیق و امن (پیشنهادی)" },
-                  { value: "5", label: "سایه‌های خیلی نزدیک" },
+                  { value: "5", label: <span className="glisse-rtl-label">سایه نزدیک</span> },
+                  { value: "2", label: <span className="glisse-rtl-label">دقیق (پیشنهادی)</span> },
+                  { value: "0", label: <span className="glisse-rtl-label">عین رنگ</span> },
                 ]}
+                style={{ width: "100%" }}
               />
             </>
           )}
@@ -669,7 +671,17 @@ export function BundleShareModal({
 
           {tab === "export" ? (
             <>
-              <Select aria-label="انتخاب دسته برای ارسال" value={groupKey} onValueChange={setGroupKey} items={items} style={{ width: "100%" }} />
+              <Combobox
+                aria-label="انتخاب دسته برای ارسال"
+                placeholder="انتخاب دسته..."
+                value={groupKey}
+                onValueChange={(v) => {
+                  if (v) setGroupKey(v);
+                }}
+                items={items}
+                empty="دسته‌ای پیدا نشد"
+                style={{ width: "100%" }}
+              />
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
                 <Button
                   onClick={() => {

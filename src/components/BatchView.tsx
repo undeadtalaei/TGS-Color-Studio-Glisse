@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Button, Glass, Progress, Select } from "glisse";
+import { Button, Combobox, Menu, Progress } from "glisse";
 import {
   Batch,
   Concepts,
@@ -74,13 +74,15 @@ function BatchCard({
 
   return (
     <div ref={cardRef} className="batch-card-item">
-      <Glass variant="regular" style={{ borderRadius: 22, padding: 12 }}>
+      <div className="surface-card compact">
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
             <span className="mono" style={{ fontSize: 12, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {item.name}.tgs
             </span>
-            <Button size="sm" destructive icon={<TrashIcon />} aria-label="حذف فایل" onClick={onRemove} />
+            <button type="button" className="mini-pill-btn danger icon-only" aria-label="حذف فایل" onClick={onRemove}>
+              <TrashIcon />
+            </button>
           </div>
 
           <div className="batch-thumb-pair" onClick={() => isDone && onCompare()}>
@@ -99,16 +101,16 @@ function BatchCard({
               {isDone ? `${isHeavy ? "⚠ " : "✓ "}${Utils.formatBytes(item.outputBytes)}` : Utils.formatBytes(item.originalBytes)}
             </span>
             <div style={{ display: "flex", gap: 6 }}>
-              <Button size="sm" disabled={!isDone} onClick={onCompare}>
+              <button type="button" className="mini-pill-btn" disabled={!isDone} onClick={onCompare}>
                 مقایسه
-              </Button>
-              <Button variant="filled" size="sm" disabled={!isDone} onClick={onDownload}>
+              </button>
+              <button type="button" className="mini-pill-btn primary" disabled={!isDone} onClick={onDownload}>
                 دانلود
-              </Button>
+              </button>
             </div>
           </div>
         </div>
-      </Glass>
+      </div>
     </div>
   );
 }
@@ -170,7 +172,7 @@ export function BatchView({
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       {/* Step 1: Multi-File Upload */}
-      <Glass variant="regular" style={{ borderRadius: 28, padding: 16 }}>
+      <div className="surface-card">
         <div className="glass-card-inner">
           <div style={{ fontSize: 14.5, fontWeight: 800 }}>۱. همه استیکرهات رو یکجا بیار</div>
 
@@ -233,10 +235,10 @@ export function BatchView({
             )}
           </div>
         </div>
-      </Glass>
+      </div>
 
       {/* Step 2: Pick Template & Process */}
-      <Glass variant="regular" style={{ borderRadius: 28, padding: 16 }}>
+      <div className="surface-card">
         <div className="glass-card-inner">
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
             <span style={{ fontSize: 14.5, fontWeight: 800 }}>۲. تم دلخواهت رو بزن و خروجی بگیر</span>
@@ -245,14 +247,20 @@ export function BatchView({
             </Button>
           </div>
 
-          <Select
-            aria-label="انتخاب قالب برای پردازش گروهی"
-            size="lg"
-            value={selectedConcept}
-            onValueChange={setSelectedConcept}
-            items={selectItems}
-            style={{ width: "100%" }}
-          />
+          <div className="combobox-wrap">
+            <Combobox
+              aria-label="انتخاب قالب برای پردازش گروهی"
+              placeholder="جستجو یا انتخاب قالب..."
+              size="lg"
+              value={selectedConcept}
+              onValueChange={(v) => {
+                if (v) setSelectedConcept(v);
+              }}
+              items={selectItems}
+              empty="قالبی پیدا نشد"
+              style={{ width: "100%" }}
+            />
+          </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
             <Button variant="filled" size="lg" loading={running} disabled={!batchItems.length} onClick={handleRun}>
@@ -278,17 +286,36 @@ export function BatchView({
           )}
 
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-            <Select
-              aria-label="الگوی نام‌گذاری فایل‌ها"
-              size="sm"
-              value={namingPattern}
-              onValueChange={setNamingPattern}
-              items={[
-                { value: "{name}_{concept}", label: "نام فایل + نام قالب" },
-                { value: "{index}_{name}", label: "شماره‌گذاری مرتب (01_name)" },
-                { value: "sticker_{index}", label: "کوتاه (sticker_01)" },
-              ]}
-            />
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span style={{ fontSize: 12, color: "var(--lg-muted)", fontWeight: 700 }}>
+                نام‌گذاری:{" "}
+                <strong style={{ color: "var(--lg-foreground)" }}>
+                  {namingPattern === "{name}_{concept}"
+                    ? "نام + قالب"
+                    : namingPattern === "{index}_{name}"
+                      ? "01_name"
+                      : "sticker_01"}
+                </strong>
+              </span>
+              <Menu
+                aria-label="الگوی نام‌گذاری فایل‌ها"
+                align="start"
+                items={[
+                  {
+                    label: `${namingPattern === "{name}_{concept}" ? "✓ " : ""}نام فایل + نام قالب`,
+                    onSelect: () => setNamingPattern("{name}_{concept}"),
+                  },
+                  {
+                    label: `${namingPattern === "{index}_{name}" ? "✓ " : ""}شماره‌گذاری مرتب (01_name)`,
+                    onSelect: () => setNamingPattern("{index}_{name}"),
+                  },
+                  {
+                    label: `${namingPattern === "sticker_{index}" ? "✓ " : ""}کوتاه (sticker_01)`,
+                    onSelect: () => setNamingPattern("sticker_{index}"),
+                  },
+                ]}
+              />
+            </div>
             {doneItems.length > 0 && (
               <span className={`status-pill ${heavyItems.length > 0 ? "warn" : "ok"}`}>
                 {heavyItems.length > 0
@@ -311,7 +338,7 @@ export function BatchView({
             </Button>
           )}
         </div>
-      </Glass>
+      </div>
 
       {/* Lazy Batch Item Cards */}
       {batchItems.length > 0 && (

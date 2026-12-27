@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Glass, ScrollArea, TabBar, Toolbar, ToolbarTitle } from "glisse";
+import { Glass, Menu, TabBar, Toolbar, ToolbarTitle } from "glisse";
 import {
   Batch,
   ColorMath,
@@ -93,7 +93,6 @@ export default function App() {
   // Toast Stack (max 2)
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const wallpaperRef = useRef<HTMLCanvasElement | null>(null);
   const lastRuleSnapRef = useRef<{ src: string; ts: number }>({ src: "", ts: 0 });
 
   const pushToast = useCallback((msg: string, type = "info", duration = 2600) => {
@@ -121,43 +120,17 @@ export default function App() {
     }
   }, [darkTheme]);
 
-  // Paint real pixels onto <canvas data-glisse-backdrop=""> so Glisse refracts actual live sticker hues!
+  // Sync CSS ambient orbs to active sticker colors (GPU-static, zero per-frame readback!)
   useEffect(() => {
-    const cv = wallpaperRef.current;
-    if (!cv) return;
-    const ctx = cv.getContext("2d");
-    if (!ctx) return;
-    const w = cv.width;
-    const h = cv.height;
-    ctx.fillStyle = darkTheme ? "#0b0e14" : "#eef2f8";
-    ctx.fillRect(0, 0, w, h);
-
-    const defaults = darkTheme
-      ? ["#0ea5e9", "#8b5cf6", "#84cc16"]
-      : ["#38bdf8", "#a78bfa", "#b8dc46"];
-    const hexes = colorClusters.length
-      ? colorClusters.slice(0, 3).map((c, idx) => {
-          const first = c.nodes[0];
-          const diff = first ? mutationDiffs.find((d) => d.path === first.path) : null;
-          return diff ? diff.after : c.hex || defaults[idx];
-        })
-      : defaults;
-    while (hexes.length < 3) hexes.push(defaults[hexes.length]);
-
-    const orbs: Array<[number, number, number, string]> = [
-      [w * 0.16, h * 0.14, Math.max(w, h) * 0.56, hexes[0]],
-      [w * 0.85, h * 0.22, Math.max(w, h) * 0.52, hexes[1]],
-      [w * 0.50, h * 0.88, Math.max(w, h) * 0.58, hexes[2]],
-    ];
-    const alpha = darkTheme ? 0.34 : 0.42;
-    for (const [cx, cy, rad, hex] of orbs) {
-      const { r, g, b } = ColorMath.hexToRgb(hex);
-      const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad);
-      grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${alpha})`);
-      grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, w, h);
-    }
+    if (!colorClusters.length) return;
+    const root = document.documentElement;
+    const a = darkTheme ? 0.28 : 0.38;
+    colorClusters.slice(0, 3).forEach((c, i) => {
+      const first = c.nodes[0];
+      const diff = first ? mutationDiffs.find((d) => d.path === first.path) : null;
+      const { r, g, b } = ColorMath.hexToRgb(diff ? diff.after : c.hex);
+      root.style.setProperty(`--orb-${i + 1}`, `rgba(${r}, ${g}, ${b}, ${a})`);
+    });
   }, [colorClusters, mutationDiffs, darkTheme]);
 
   // Keep headless Store synced so BatchEngine "__STUDIO_CURRENT__" & Bundles read live state!
@@ -465,7 +438,7 @@ export default function App() {
   return (
     <>
       {/* Real Pixel Canvas marked with data-glisse-backdrop="" for authentic optical rim refraction in all browsers */}
-      <canvas ref={wallpaperRef} width={640} height={640} className="app-wallpaper" data-glisse-backdrop="" aria-hidden="true" />
+      <div className="app-wallpaper" aria-hidden="true" />
 
       <div className="app-frame">
         {/* Top Floating Glisse Toolbar */}
@@ -482,11 +455,6 @@ export default function App() {
                 "spacer",
                 [
                   {
-                    label: darkTheme ? "حالت روز" : "حالت شب",
-                    icon: <SunMoonIcon dark={darkTheme} />,
-                    onSelect: () => setDarkTheme((d) => !d),
-                  },
-                  {
                     label: "باز کردن فایل",
                     icon: <UploadIcon />,
                     onSelect: () => fileInputRef.current?.click(),
@@ -501,18 +469,47 @@ export default function App() {
                       ]
                     : []),
                 ],
+                <Menu
+                  key="quick-menu"
+                  aria-label="منوی سریع"
+                  align="end"
+                  items={[
+                    {
+                      label: darkTheme ? "حالت روز" : "حالت شب",
+                      icon: <SunMoonIcon dark={darkTheme} />,
+                      onSelect: () => setDarkTheme((d) => !d),
+                    },
+                    {
+                      label: "تست با استیکر نمونه",
+                      onSelect: () => {
+                        const d = Demos.loadByKey("prism");
+                        if (d) loadDocument(d.name, d.lottie);
+                      },
+                    },
+                    "separator",
+                    {
+                      label: "کپی رنگ از ۲ استیکر",
+                      onSelect: () => setDiffOpen(true),
+                    },
+                    {
+                      label: "اشتراک بسته قالب",
+                      onSelect: () => setBundleOpen(true),
+                    },
+                  ]}
+                />,
               ]}
             />
           </div>
         </div>
 
         {/* Glisse ScrollArea: blurs scrolling content gracefully under Top Toolbar & Bottom TabBar */}
-        <ScrollArea className="app-scroll-area" bar={72} foot={88}>
+        <main className="app-scroll-area">
           <div className="page-container">
             {activeTab === "studio" && (
               <div className="studio-grid">
                 <div className="studio-stage-sticky">
                   <StudioCanvas
+                    isActive={activeTab === "studio"}
                     originalLottie={originalLottie}
                     workingLottie={workingLottie}
                     colorClusters={colorClusters}
@@ -593,7 +590,7 @@ export default function App() {
               />
             )}
           </div>
-        </ScrollArea>
+        </main>
 
         {/* Bottom Floating Glisse TabBar (Native Liquid Lens on Tap & Drag!) */}
         <div className="bottom-bar-slot">

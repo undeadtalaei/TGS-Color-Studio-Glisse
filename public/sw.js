@@ -1,4 +1,4 @@
-const CACHE_NAME = "tgs-glisse-v5.1.0";
+const CACHE_NAME = "tgs-glisse-v5.2.0";
 self.addEventListener("install", (e) => {
   e.waitUntil(self.skipWaiting());
 });

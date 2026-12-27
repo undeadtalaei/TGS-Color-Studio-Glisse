@@ -44,16 +44,18 @@ html, body, #root {
   unicode-bidi: isolate;
 }
 
-/* Real <canvas data-glisse-backdrop=""> so Glisse bends actual pixels in Chrome, Safari & Firefox at 0% idle CPU */
+/* Ultra-fast static ambient wallpaper (zero per-frame canvas readback on mobile!) */
 .app-wallpaper {
   position: fixed;
   inset: 0;
-  width: 100vw;
-  height: 100dvh;
-  display: block;
   z-index: 0;
   pointer-events: none;
   background-color: var(--wallpaper-base);
+  background-image:
+    radial-gradient(60% 48% at 14% 12%, var(--orb-1) 0%, transparent 70%),
+    radial-gradient(54% 48% at 86% 18%, var(--orb-2) 0%, transparent 72%),
+    radial-gradient(58% 50% at 50% 88%, var(--orb-3) 0%, transparent 72%);
+  transform: translateZ(0);
 }
 
 .app-frame {
@@ -87,17 +89,21 @@ html, body, #root {
   max-width: 100%;
 }
 
-/* Main Glisse ScrollArea fills viewport & blurs content behind top/bottom bars */
+/* Pure 120Hz native hardware-accelerated scroll container (no per-frame blur mask lag!) */
 .app-scroll-area {
   flex: 1 1 auto;
   min-height: 0;
   width: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
 }
 
 .page-container {
   width: min(1040px, 100%);
   margin: 0 auto;
-  padding: 14px 14px 28px;
+  padding: calc(max(10px, env(safe-area-inset-top)) + 64px) 14px calc(max(14px, env(safe-area-inset-bottom)) + 92px);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -785,4 +791,142 @@ html, body, #root {
 .glisse-rtl-label {
   direction: rtl;
   unicode-bidi: isolate;
+}
+
+/* Glisse Surface Cards — uses Glisse's own --lg-surface & --lg-surface-edge tokens
+   for silky 120Hz scrolling with ZERO per-card SVG displacement filter lag! */
+.surface-card {
+  background: var(--lg-surface);
+  border: 1px solid var(--lg-surface-edge);
+  border-radius: 26px;
+  padding: 14px;
+  box-shadow: 0 4px 20px var(--lg-shadow);
+}
+.surface-card.compact {
+  border-radius: 20px;
+  padding: 12px;
+}
+.surface-card.tint-duck {
+  background: color-mix(in srgb, #ffd527 14%, var(--lg-surface));
+  border-color: color-mix(in srgb, #ffd527 36%, var(--lg-surface-edge));
+}
+.surface-card.tint-warn {
+  background: color-mix(in srgb, #f59e0b 14%, var(--lg-surface));
+  border-color: color-mix(in srgb, #f59e0b 36%, var(--lg-surface-edge));
+}
+
+/* Lightweight interactive pills/buttons inside high-count lists (colors, 56+ batch cards) */
+.mini-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--lg-surface-edge);
+  background: rgba(128, 128, 128, 0.12);
+  color: var(--lg-foreground);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 110ms ease, background 120ms ease;
+}
+.mini-pill-btn:active { transform: scale(0.94); }
+.mini-pill-btn:disabled { opacity: 0.42; pointer-events: none; }
+.mini-pill-btn.primary {
+  background: var(--lg-fill);
+  color: #ffffff;
+  border-color: transparent;
+}
+.mini-pill-btn.danger {
+  background: rgba(225, 29, 72, 0.14);
+  color: var(--accent-err);
+  border-color: rgba(225, 29, 72, 0.22);
+}
+.mini-pill-btn.icon-only {
+  width: 30px;
+  padding: 0;
+}
+.mini-pill-btn svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+/* In-Place Color Picker Popover (replaces clunky native Android color dialog!) */
+.inline-picker-box {
+  margin-top: 8px;
+  padding: 11px;
+  border-radius: 18px;
+  background: var(--lg-surface);
+  border: 1px solid var(--lg-surface-edge);
+  box-shadow: 0 6px 20px var(--lg-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.inline-swatches {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+}
+.inline-sw {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+  cursor: pointer;
+  padding: 0;
+  transition: transform 110ms ease;
+}
+.inline-sw:active { transform: scale(0.88); }
+.inline-sw.active {
+  outline: 2.5px solid var(--lg-fill);
+  outline-offset: 1px;
+}
+.inline-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.inline-slider-lbl {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--lg-muted);
+  min-width: 28px;
+}
+.inline-hue-wrap {
+  flex: 1;
+  padding: 2px 0;
+}
+.inline-picker-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.inline-hex-input {
+  height: 30px;
+  width: 104px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--lg-surface-edge);
+  background: rgba(128, 128, 128, 0.12);
+  color: var(--lg-foreground);
+  font-size: 12px;
+  font-weight: 700;
+  outline: none;
+}
+.inline-hex-input:focus {
+  border-color: var(--lg-fill);
+}
+
+/* Glisse Combobox & Menu container safety (never clipped by overflow:hidden) */
+.combobox-wrap {
+  position: relative;
+  width: 100%;
 }

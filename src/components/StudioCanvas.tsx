@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { Button, Glass, Slider } from "glisse";
+import { Button, Slider } from "glisse";
+import { InlineColorPicker } from "./InlineColorPicker";
 import { ColorMath, nativeRenderer, type ColorCluster, type LottieJSON } from "../core/headless";
 import { PauseIcon, PlayIcon, ResetIcon, SplitIcon, UndoIcon, UploadIcon } from "./Icons";
 
 export type StageBg = "bg-checker" | "bg-light" | "bg-tg-dark" | "bg-amoled";
 
 interface StudioCanvasProps {
+  isActive: boolean;
   originalLottie: LottieJSON | null;
   workingLottie: LottieJSON | null;
   colorClusters: ColorCluster[];
@@ -22,6 +24,7 @@ interface StudioCanvasProps {
 }
 
 export function StudioCanvas({
+  isActive,
   originalLottie,
   workingLottie,
   colorClusters,
@@ -127,7 +130,7 @@ export function StudioCanvas({
     if (!workingLottie) return;
     drawFrame(frameRef.current);
 
-    if (!playing || totalFrames <= 1) return;
+    if (!isActive || !playing || totalFrames <= 1) return;
 
     lastTickRef.current = 0;
     const tick = (now: number) => {
@@ -149,7 +152,7 @@ export function StudioCanvas({
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
     };
-  }, [workingLottie, originalLottie, playing, totalFrames, fps]);
+  }, [isActive, workingLottie, originalLottie, playing, totalFrames, fps]);
 
   // Instant redraw when dragging split bar while paused (without restarting rAF!)
   useEffect(() => {
@@ -219,7 +222,7 @@ export function StudioCanvas({
   };
 
   return (
-    <Glass variant="regular" style={{ borderRadius: 28, padding: 14 }}>
+    <div className="surface-card">
       <div className="glass-card-inner">
         {workingLottie && !hasChanges && (
           <div style={{ fontSize: 12, color: "var(--lg-muted)", textAlign: "center" }}>
@@ -265,14 +268,21 @@ export function StudioCanvas({
 
           {!workingLottie && (
             <div className="stage-empty">
-              <Glass
-                variant="clear"
-                style={{ borderRadius: 999, width: 58, height: 58, display: "grid", placeItems: "center" }}
+              <div
+                style={{
+                  borderRadius: 999,
+                  width: 58,
+                  height: 58,
+                  display: "grid",
+                  placeItems: "center",
+                  background: "var(--lg-surface)",
+                  border: "1px solid var(--lg-surface-edge)",
+                }}
               >
                 <div style={{ width: 26, height: 26 }}>
                   <UploadIcon />
                 </div>
-              </Glass>
+              </div>
               <div style={{ fontSize: 16, fontWeight: 800 }}>استیکرت رو بیار، رنگش رو عوض کن</div>
               <div style={{ fontSize: 12.5, color: "var(--lg-muted)", maxWidth: 260 }}>
                 با شیشه واقعی Glisse — فایل <span className="mono">.tgs</span> انتخاب کن یا با نمونه تست کن.
@@ -291,7 +301,7 @@ export function StudioCanvas({
 
         {/* 1-Tap Lighten Banner if > 64KB */}
         {workingLottie && isHeavy && (
-          <Glass variant="clear" tint="#f59e0b" style={{ borderRadius: 18, padding: "9px 12px" }}>
+          <div className="surface-card compact tint-warn">
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
               <span style={{ fontSize: 12, fontWeight: 700 }}>
                 حجمش ({estimatedBytesLabel}) برای تلگرام یکم زیاده
@@ -300,37 +310,34 @@ export function StudioCanvas({
                 سبکش کن برای تلگرام
               </Button>
             </div>
-          </Glass>
+          </div>
         )}
 
-        {/* Floating Eyedropper Picker Dock */}
+        {/* In-Place Eyedropper Color Picker (NO native Android popup!) */}
         {workingLottie && picked && (
-          <Glass variant="clear" style={{ borderRadius: 20, padding: "10px 12px" }}>
+          <div className="surface-card compact">
             <div className="eyedropper-pill">
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <span className="swatch-mini" style={{ background: picked.srcHex, width: 24, height: 24 }} />
+                <span className="swatch-mini" style={{ background: picked.srcHex, width: 22, height: 22 }} />
                 <span style={{ opacity: 0.55 }}>➔</span>
-                <div className="swatch-btn" title="انتخاب رنگ جدید">
-                  <div style={{ width: "100%", height: "100%", background: picked.targetHex }} />
-                  <input
-                    type="color"
-                    value={picked.targetHex}
-                    onChange={(e) => {
-                      const next = ColorMath.normalizeHex(e.target.value);
-                      setPicked((p) => (p ? { ...p, targetHex: next } : null));
-                      onApplyColorRule(picked.srcHex, next, picked.tol);
-                    }}
-                  />
-                </div>
+                <span className="swatch-mini" style={{ background: picked.targetHex, width: 22, height: 22 }} />
                 <span className="mono" style={{ fontSize: 12, fontWeight: 700 }}>
-                  {picked.srcHex}
+                  {picked.targetHex}
                 </span>
               </div>
-              <Button size="sm" onClick={() => setPicked(null)}>
+              <button type="button" className="mini-pill-btn" onClick={() => setPicked(null)}>
                 بستن
-              </Button>
+              </button>
             </div>
-          </Glass>
+            <InlineColorPicker
+              value={picked.targetHex}
+              onChange={(next) => {
+                setPicked((p) => (p ? { ...p, targetHex: next } : null));
+                onApplyColorRule(picked.srcHex, next, picked.tol);
+              }}
+              onClose={() => setPicked(null)}
+            />
+          </div>
         )}
 
         {/* Stage Control Bar */}
@@ -407,6 +414,6 @@ export function StudioCanvas({
           </>
         )}
       </div>
-    </Glass>
+    </div>
   );
 }
