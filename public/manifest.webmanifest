@@ -1,0 +1,21 @@
+{
+  "name": "TGS Color Studio — Glisse",
+  "short_name": "TGS Glisse",
+  "description": "100% Glisse Liquid Glass Telegram Animated Sticker (.tgs) Color Studio",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eef2f6",
+  "theme_color": "#eef2f6",
+  "lang": "fa",
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
