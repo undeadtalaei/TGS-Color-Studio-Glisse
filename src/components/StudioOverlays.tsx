@@ -40,6 +40,7 @@ export function AdvancedFiltersSheet({
             <span className="mono">{adjustments.hue}°</span>
           </div>
           <Slider
+            dir="ltr"
             aria-label="تغییر کلی رنگ‌ها"
             min={-180}
             max={180}
@@ -55,6 +56,7 @@ export function AdvancedFiltersSheet({
             <span className="mono">{adjustments.saturation}%</span>
           </div>
           <Slider
+            dir="ltr"
             aria-label="پررنگی"
             min={-100}
             max={100}
@@ -70,6 +72,7 @@ export function AdvancedFiltersSheet({
             <span className="mono">{adjustments.lightness}%</span>
           </div>
           <Slider
+            dir="ltr"
             aria-label="روشنایی"
             min={-80}
             max={80}
@@ -85,6 +88,7 @@ export function AdvancedFiltersSheet({
             <span className="mono">{adjustments.contrast}%</span>
           </div>
           <Slider
+            dir="ltr"
             aria-label="تضاد رنگ"
             min={-80}
             max={80}
@@ -98,6 +102,7 @@ export function AdvancedFiltersSheet({
           <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", fontSize: 13, fontWeight: 700 }}>
             <span>حالت سیاه‌وسفید</span>
             <Switch
+              dir="ltr"
               aria-label="حالت سیاه‌وسفید"
               checked={adjustments.grayscale}
               onCheckedChange={(c) => onUpdateAdjustments({ grayscale: c })}
@@ -109,6 +114,7 @@ export function AdvancedFiltersSheet({
           <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", fontSize: 13, fontWeight: 700 }}>
             <span>معکوس کردن رنگ‌ها</span>
             <Switch
+              dir="ltr"
               aria-label="معکوس کردن رنگ‌ها"
               checked={adjustments.invert}
               onCheckedChange={(c) => onUpdateAdjustments({ invert: c })}
@@ -176,7 +182,7 @@ export function DiffTemplateModal({
     const res = LottieAST.compareAndExtractTemplate(docA.lottie, docB.lottie, docA.name, docB.name);
     setAnalysis(res);
     setMappings(res?.mappings || []);
-    if (!tplName) setTplName(`قالب ${Utils.stripExt(docB.name)}`);
+    setTplName(`قالب ${Utils.stripExt(docB.name)}`);
   }, [docA, docB]);
 
   const handleLoadSlot = async (which: "A" | "B", file: File) => {
@@ -507,7 +513,11 @@ export function BatchCompareModal({
   onDownload: () => void;
 }) {
   const cvRef = useRef<HTMLCanvasElement | null>(null);
+  const frameRef = useRef(0);
+  const drawRef = useRef<(() => void) | null>(null);
   const [splitPos, setSplitPos] = useState(50);
+  const splitPosRef = useRef(50);
+  splitPosRef.current = splitPos;
   const [playing, setPlaying] = useState(true);
 
   useEffect(() => {
@@ -530,14 +540,13 @@ export function BatchCompareModal({
     const op = Number(item.originalLottie.op) || 60;
     const total = Math.max(1, Math.round(op - ip));
     const fps = Number(item.originalLottie.fr) || 60;
-    let frame = 0;
     let lastTick = performance.now();
     let rafId: number | null = null;
 
     const draw = () => {
-      nativeRenderer.renderFrame(origCtx, item.originalLottie, ip + frame, 512, 512);
-      nativeRenderer.renderFrame(outCtx, item.outputLottie!, ip + frame, 512, 512);
-      const sx = Math.round(512 * (splitPos / 100));
+      nativeRenderer.renderFrame(origCtx, item.originalLottie, ip + frameRef.current, 512, 512);
+      nativeRenderer.renderFrame(outCtx, item.outputLottie!, ip + frameRef.current, 512, 512);
+      const sx = Math.round(512 * (splitPosRef.current / 100));
       ctx.clearRect(0, 0, 512, 512);
       ctx.save();
       ctx.beginPath();
@@ -560,16 +569,22 @@ export function BatchCompareModal({
     const tick = (now: number) => {
       const dt = Math.min(0.06, (now - lastTick) / 1000);
       lastTick = now;
-      frame = (frame + dt * fps) % total;
+      frameRef.current = (frameRef.current + dt * fps) % total;
       draw();
       rafId = requestAnimationFrame(tick);
     };
+    drawRef.current = draw;
     rafId = requestAnimationFrame(tick);
 
     return () => {
+      drawRef.current = null;
       if (rafId !== null) cancelAnimationFrame(rafId);
     };
-  }, [open, item, splitPos, playing]);
+  }, [open, item, playing]);
+
+  useEffect(() => {
+    if (!playing && drawRef.current) drawRef.current();
+  }, [splitPos, playing]);
 
   return (
     <Modal open={open} onOpenChange={onOpenChange}>
@@ -583,7 +598,7 @@ export function BatchCompareModal({
             <canvas ref={cvRef} width={512} height={512} style={{ width: "100%", height: "100%", display: "block" }} />
             <div className="stage-split-line" style={{ left: `${splitPos}%` }} />
           </div>
-          <Slider aria-label="خط مقایسه قبل و بعد" min={5} max={95} step={1} value={splitPos} onValueChange={setSplitPos} />
+          <Slider dir="ltr" aria-label="خط مقایسه قبل و بعد" min={5} max={95} step={1} value={splitPos} onValueChange={setSplitPos} />
         </div>
       </Modal.Body>
       <Modal.Footer>
@@ -641,6 +656,7 @@ export function BundleShareModal({
       <Modal.Body>
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <SegmentedControl
+            dir="ltr"
             aria-label="حالت بسته قالب"
             value={tab}
             onValueChange={(v) => setTab(v as "export" | "import")}
@@ -712,7 +728,7 @@ export function BundleShareModal({
               <input
                 ref={fileRef}
                 type="file"
-                accept=".tgsbundle,.json,.tgsconcept"
+                
                 style={{ display: "none" }}
                 onChange={async (e) => {
                   const f = e.target.files?.[0];

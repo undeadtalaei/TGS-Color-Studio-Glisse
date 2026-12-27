@@ -44,19 +44,16 @@ html, body, #root {
   unicode-bidi: isolate;
 }
 
-/* Live Ambient Wallpaper marked with data-glisse-backdrop=""
-   so Glisse's optical refraction bends real colors at every glass rim! */
+/* Real <canvas data-glisse-backdrop=""> so Glisse bends actual pixels in Chrome, Safari & Firefox at 0% idle CPU */
 .app-wallpaper {
   position: fixed;
   inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  display: block;
   z-index: 0;
   pointer-events: none;
   background-color: var(--wallpaper-base);
-  background-image:
-    radial-gradient(62% 52% at 15% 12%, var(--orb-1) 0%, transparent 72%),
-    radial-gradient(56% 52% at 86% 18%, var(--orb-2) 0%, transparent 74%),
-    radial-gradient(60% 54% at 50% 88%, var(--orb-3) 0%, transparent 74%);
-  transition: background-color 320ms ease;
 }
 
 .app-frame {
@@ -83,7 +80,11 @@ html, body, #root {
 }
 .top-bar-inner {
   width: min(1040px, 100%);
+  min-width: 0;
   pointer-events: auto;
+}
+.top-bar-inner > * {
+  max-width: 100%;
 }
 
 /* Main Glisse ScrollArea fills viewport & blurs content behind top/bottom bars */
@@ -178,7 +179,7 @@ html, body, #root {
   overflow: hidden;
   display: grid;
   place-items: center;
-  touch-action: none;
+  touch-action: pan-y;
   user-select: none;
   cursor: crosshair;
 }
@@ -232,6 +233,7 @@ html, body, #root {
   font-size: 13px;
   font-weight: 800;
   pointer-events: auto;
+  touch-action: none;
   cursor: ew-resize;
 }
 .stage-split-badges {
@@ -240,6 +242,7 @@ html, body, #root {
   left: 10px;
   right: 10px;
   display: flex;
+  direction: ltr;
   justify-content: space-between;
   pointer-events: none;
   z-index: 5;
@@ -494,9 +497,9 @@ html, body, #root {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-height: 430px;
+  max-height: min(460px, 56dvh);
   overflow-y: auto;
-  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   padding-inline-end: 2px;
 }
 .tpl-row {
@@ -776,4 +779,10 @@ html, body, #root {
   height: 92px;
   border-radius: 12px;
   object-fit: contain;
+}
+
+/* Keep Persian labels crisp inside Glisse LTR-coordinate controls */
+.glisse-rtl-label {
+  direction: rtl;
+  unicode-bidi: isolate;
 }

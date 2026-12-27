@@ -36,21 +36,29 @@ export function PackGridModal({
     if (open) setShowAfter(hasDone);
   }, [open, hasDone]);
 
-  // Compute exact square pixel height for gridAutoRows so Chromium/Android NEVER collapses rows on scroll!
+  // ResizeObserver guarantees exact square pixel height even after Glisse Modal open animation!
   useEffect(() => {
     if (!open) return;
     const syncSize = () => {
       const vp = vpRef.current;
-      if (!vp) return;
+      if (!vp || vp.clientWidth < 60) return;
       const cols = window.innerWidth >= 560 ? 4 : 3;
       const gap = cols === 4 ? 10 : 8;
-      const innerW = Math.max(240, vp.clientWidth - 20);
+      const innerW = Math.max(200, vp.clientWidth - 20);
       setCellPx(Math.max(82, Math.floor((innerW - (cols - 1) * gap) / cols)));
     };
     const raf = requestAnimationFrame(syncSize);
+    const t = window.setTimeout(syncSize, 120);
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined" && vpRef.current) {
+      ro = new ResizeObserver(syncSize);
+      ro.observe(vpRef.current);
+    }
     window.addEventListener("resize", syncSize);
     return () => {
       cancelAnimationFrame(raf);
+      window.clearTimeout(t);
+      ro?.disconnect();
       window.removeEventListener("resize", syncSize);
     };
   }, [open, batchItems.length]);
@@ -147,6 +155,7 @@ export function PackGridModal({
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
             <SegmentedControl
+              dir="ltr"
               aria-label="پس‌زمینه ویترین تلگرام"
               size="sm"
               value={bgMode}

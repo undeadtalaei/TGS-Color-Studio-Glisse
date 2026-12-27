@@ -142,13 +142,14 @@ export function StudioPanels({
 
       {/* Glisse SegmentedControl: رنگ‌ها | تم آماده */}
       <SegmentedControl
+        dir="ltr"
         aria-label="بخش ویرایش استودیو"
         size="lg"
         value={studioTab}
         onValueChange={(v) => onStudioTabChange(v as "palette" | "concepts")}
         items={[
-          { value: "palette", label: `رنگ‌ها (${colorClusters.length})` },
-          { value: "concepts", label: `تم آماده (${allConcepts.length})` },
+          { value: "concepts", label: <span className="glisse-rtl-label">{`تم آماده (${allConcepts.length})`}</span> },
+          { value: "palette", label: <span className="glisse-rtl-label">{`رنگ‌ها (${colorClusters.length})`}</span> },
         ]}
         style={{ width: "100%" }}
       />
@@ -353,6 +354,7 @@ export function StudioPanels({
                 style={{ flex: 1 }}
               />
               <SegmentedControl
+                dir="ltr"
                 aria-label="شکل پیش‌نمایش قالب‌ها"
                 size="sm"
                 value={previewShape}

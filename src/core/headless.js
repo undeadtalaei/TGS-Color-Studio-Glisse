@@ -4959,13 +4959,25 @@ return null;
 };
 })(NS);
 
-// Enhance BatchEngine.processAll to also emit React progress callbacks
+// Enhance BatchEngine.processAll to emit live per-item React progress callbacks
 const _origProcessAll = NS.Batch.processAll.bind(NS.Batch);
 NS.Batch.processAll = async function (conceptSelectorValue, optimize = true) {
   const total = NS.Store.state.batchItems.length;
   if (_batchProgressHandler) _batchProgressHandler(0, total, "شروع پردازش...");
-  const origEmit = NS.Bus.emit.bind(NS.Bus);
-  return _origProcessAll(conceptSelectorValue, optimize);
+  const unsub = NS.Bus.on("batch:changed", () => {
+    if (!_batchProgressHandler) return;
+    const items = NS.Store.state.batchItems || [];
+    const done = items.filter((it) => it.status === "done" || it.status === "error").length;
+    _batchProgressHandler(done, items.length, `${done} از ${items.length}`);
+  });
+  try {
+    return await _origProcessAll(conceptSelectorValue, optimize);
+  } finally {
+    unsub();
+    const items = NS.Store.state.batchItems || [];
+    const done = items.filter((it) => it.status === "done" || it.status === "error").length;
+    if (_batchProgressHandler) _batchProgressHandler(done, items.length, "تکمیل شد");
+  }
 };
 
 // Shared Native Canvas2D Renderer + O(1) WeakMap Bitmap Thumbnail Cache

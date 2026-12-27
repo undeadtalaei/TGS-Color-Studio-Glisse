@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, Glass, Input, Switch } from "glisse";
 import { Concepts, Utils, type LottieJSON } from "../core/headless";
 import { DiffIcon, DownloadIcon, ShareIcon, TrashIcon } from "./Icons";
@@ -37,6 +37,9 @@ export function MoreView({
   onRefreshConcepts,
 }: MoreViewProps) {
   const [exportName, setExportName] = useState(() => `${Utils.stripExt(fileName || "sticker")}_recolored`);
+  useEffect(() => {
+    setExportName(`${Utils.stripExt(fileName || "sticker")}_recolored`);
+  }, [fileName]);
   const all = Concepts.getAll();
   const customConcepts = all.filter((c) => !String(c.id || "").startsWith("cpt_builtin_"));
   void conceptsVersion;
@@ -179,7 +182,7 @@ export function MoreView({
                 <div>حالت شب (Dark Liquid Glass)</div>
                 <div style={{ fontSize: 11, color: "var(--lg-muted)", fontWeight: 500 }}>تغییر تم شیشه مایع بین روز و شب</div>
               </div>
-              <Switch aria-label="حالت شب" checked={darkTheme} onCheckedChange={onToggleDarkTheme} />
+              <Switch dir="ltr" aria-label="حالت شب" checked={darkTheme} onCheckedChange={onToggleDarkTheme} />
             </label>
           </div>
         </div>

@@ -93,6 +93,8 @@ export default function App() {
   // Toast Stack (max 2)
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const wallpaperRef = useRef<HTMLCanvasElement | null>(null);
+  const lastRuleSnapRef = useRef<{ src: string; ts: number }>({ src: "", ts: 0 });
 
   const pushToast = useCallback((msg: string, type = "info", duration = 2600) => {
     const id = Utils.uid("toast");
@@ -119,20 +121,43 @@ export default function App() {
     }
   }, [darkTheme]);
 
-  // Sync dynamic wallpaper orbs to active sticker palette so Glisse bends live sticker hues!
+  // Paint real pixels onto <canvas data-glisse-backdrop=""> so Glisse refracts actual live sticker hues!
   useEffect(() => {
-    const root = document.documentElement;
-    if (!colorClusters.length) return;
-    const hexes = colorClusters.slice(0, 3).map((c) => {
-      const first = c.nodes[0];
-      const diff = first ? mutationDiffs.find((d) => d.path === first.path) : null;
-      return diff ? diff.after : c.hex;
-    });
-    const a = darkTheme ? 0.30 : 0.42;
-    hexes.forEach((h, i) => {
-      const { r, g, b } = ColorMath.hexToRgb(h);
-      root.style.setProperty(`--orb-${i + 1}`, `rgba(${r}, ${g}, ${b}, ${a})`);
-    });
+    const cv = wallpaperRef.current;
+    if (!cv) return;
+    const ctx = cv.getContext("2d");
+    if (!ctx) return;
+    const w = cv.width;
+    const h = cv.height;
+    ctx.fillStyle = darkTheme ? "#0b0e14" : "#eef2f8";
+    ctx.fillRect(0, 0, w, h);
+
+    const defaults = darkTheme
+      ? ["#0ea5e9", "#8b5cf6", "#84cc16"]
+      : ["#38bdf8", "#a78bfa", "#b8dc46"];
+    const hexes = colorClusters.length
+      ? colorClusters.slice(0, 3).map((c, idx) => {
+          const first = c.nodes[0];
+          const diff = first ? mutationDiffs.find((d) => d.path === first.path) : null;
+          return diff ? diff.after : c.hex || defaults[idx];
+        })
+      : defaults;
+    while (hexes.length < 3) hexes.push(defaults[hexes.length]);
+
+    const orbs: Array<[number, number, number, string]> = [
+      [w * 0.16, h * 0.14, Math.max(w, h) * 0.56, hexes[0]],
+      [w * 0.85, h * 0.22, Math.max(w, h) * 0.52, hexes[1]],
+      [w * 0.50, h * 0.88, Math.max(w, h) * 0.58, hexes[2]],
+    ];
+    const alpha = darkTheme ? 0.34 : 0.42;
+    for (const [cx, cy, rad, hex] of orbs) {
+      const { r, g, b } = ColorMath.hexToRgb(hex);
+      const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad);
+      grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${alpha})`);
+      grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+    }
   }, [colorClusters, mutationDiffs, darkTheme]);
 
   // Keep headless Store synced so BatchEngine "__STUDIO_CURRENT__" & Bundles read live state!
@@ -244,7 +269,13 @@ export default function App() {
     (srcHex: string, dstHex: string, tol = 4) => {
       const src = ColorMath.normalizeHex(srcHex);
       const dst = ColorMath.normalizeHex(dstHex);
-      snapshotHistory();
+      const now = Date.now();
+      if (lastRuleSnapRef.current.src !== src || now - lastRuleSnapRef.current.ts > 700) {
+        snapshotHistory();
+        lastRuleSnapRef.current = { src, ts: now };
+      } else {
+        lastRuleSnapRef.current.ts = now;
+      }
       setRules((prev) => {
         const idx = prev.findIndex((r) => ColorMath.normalizeHex(r.source) === src);
         if (idx >= 0) {
@@ -433,8 +464,8 @@ export default function App() {
 
   return (
     <>
-      {/* Live Colorful Wallpaper marked with data-glisse-backdrop="" for authentic optical rim refraction */}
-      <div className="app-wallpaper" data-glisse-backdrop="" aria-hidden="true" />
+      {/* Real Pixel Canvas marked with data-glisse-backdrop="" for authentic optical rim refraction in all browsers */}
+      <canvas ref={wallpaperRef} width={640} height={640} className="app-wallpaper" data-glisse-backdrop="" aria-hidden="true" />
 
       <div className="app-frame">
         {/* Top Floating Glisse Toolbar */}
@@ -568,17 +599,18 @@ export default function App() {
         <div className="bottom-bar-slot">
           <div className="bottom-bar-inner">
             <TabBar
+              dir="ltr"
               aria-label="منوی اصلی برنامه"
               value={activeTab}
               onValueChange={(v) => setActiveTab(v as ActiveTab)}
               items={[
-                { value: "studio", label: "استودیو", icon: <StudioIcon /> },
+                { value: "more", label: <span className="glisse-rtl-label">بیشتر</span>, icon: <MoreIcon /> },
                 {
                   value: "batch",
-                  label: batchItems.length > 0 ? `گروهی (${batchItems.length})` : "گروهی",
+                  label: <span className="glisse-rtl-label">{batchItems.length > 0 ? `گروهی (${batchItems.length})` : "گروهی"}</span>,
                   icon: <BatchIcon />,
                 },
-                { value: "more", label: "بیشتر", icon: <MoreIcon /> },
+                { value: "studio", label: <span className="glisse-rtl-label">استودیو</span>, icon: <StudioIcon /> },
               ]}
             />
           </div>
@@ -589,7 +621,6 @@ export default function App() {
       <input
         ref={fileInputRef}
         type="file"
-        accept=".tgs,.json,application/gzip,application/json"
         style={{ display: "none" }}
         onChange={(e) => {
           const f = e.target.files?.[0];

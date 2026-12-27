@@ -4,6 +4,7 @@ import {
   Batch,
   Concepts,
   renderStaticThumbnail,
+  setBatchProgressHandler,
   Utils,
   type BatchItem,
 } from "../core/headless";
@@ -58,8 +59,13 @@ function BatchCard({
     if (origRef.current && item.originalLottie) {
       renderStaticThumbnail(origRef.current, item.originalLottie, 0.25);
     }
-    if (outRef.current && item.outputLottie) {
-      renderStaticThumbnail(outRef.current, item.outputLottie, 0.25);
+    if (outRef.current) {
+      if (item.outputLottie) {
+        renderStaticThumbnail(outRef.current, item.outputLottie, 0.25);
+      } else {
+        const ctx = outRef.current.getContext("2d");
+        if (ctx) ctx.clearRect(0, 0, outRef.current.width, outRef.current.height);
+      }
     }
   }, [visible, item.originalLottie, item.outputLottie]);
 
@@ -121,6 +127,16 @@ export function BatchView({
   const [namingPattern, setNamingPattern] = useState("{name}_{concept}");
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [progressLabel, setProgressLabel] = useState("");
+
+  useEffect(() => {
+    setBatchProgressHandler((done, total, text) => {
+      setProgress(total > 0 ? done / total : 0);
+      setProgressLabel(text || "");
+      onRefreshBatch();
+    });
+    return () => setBatchProgressHandler(() => {});
+  }, [onRefreshBatch]);
 
   const selectItems = useMemo(() => {
     const list = Concepts.getAll();
@@ -253,7 +269,12 @@ export function BatchView({
           </div>
 
           {(running || progress > 0) && (
-            <Progress aria-label="پیشرفت پردازش گروهی" value={running ? undefined : progress} max={1} />
+            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+              <Progress dir="ltr" aria-label="پیشرفت پردازش گروهی" value={running && progress === 0 ? undefined : progress} max={1} />
+              {progressLabel && (
+                <div style={{ fontSize: 11, color: "var(--lg-muted)", textAlign: "center" }}>{progressLabel}</div>
+              )}
+            </div>
           )}
 
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>

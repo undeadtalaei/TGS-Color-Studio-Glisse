@@ -46,6 +46,10 @@ export function StudioCanvas({
   const [playing, setPlaying] = useState(true);
   const [splitOn, setSplitOn] = useState(false);
   const [splitPos, setSplitPos] = useState(0.5);
+  const splitOnRef = useRef(false);
+  const splitPosRef = useRef(0.5);
+  splitOnRef.current = splitOn;
+  splitPosRef.current = splitPos;
   const [stageBg, setStageBg] = useState<StageBg>("bg-checker");
   const [zoom, setZoom] = useState(1);
   const [frameUI, setFrameUI] = useState(0);
@@ -93,11 +97,11 @@ export function StudioCanvas({
     nativeRenderer.renderFrame(workCtx, workingLottie, absF, 512, 512);
     ctx.clearRect(0, 0, 512, 512);
 
-    if (splitOn && originalLottie) {
+    if (splitOnRef.current && originalLottie) {
       const origCtx = origOffRef.current.getContext("2d");
       if (origCtx) {
         nativeRenderer.renderFrame(origCtx, originalLottie, absF, 512, 512);
-        const sx = Math.round(512 * Math.max(0.04, Math.min(0.96, splitPos)));
+        const sx = Math.round(512 * Math.max(0.04, Math.min(0.96, splitPosRef.current)));
         ctx.save();
         ctx.beginPath();
         ctx.rect(0, 0, sx, 512);
@@ -145,7 +149,14 @@ export function StudioCanvas({
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
     };
-  }, [workingLottie, originalLottie, playing, splitOn, splitPos, totalFrames, fps]);
+  }, [workingLottie, originalLottie, playing, totalFrames, fps]);
+
+  // Instant redraw when dragging split bar while paused (without restarting rAF!)
+  useEffect(() => {
+    if (workingLottie && !playing) {
+      drawFrame(frameRef.current);
+    }
+  }, [splitOn, splitPos, workingLottie, playing]);
 
   // Tap on sticker canvas -> Eyedropper picks exact underlying AST cluster color!
   const handleStageTap = (e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -216,15 +227,7 @@ export function StudioCanvas({
           </div>
         )}
 
-        <div
-          className={`stage-viewport ${stageBg}`}
-          onWheel={(e) => {
-            if (!workingLottie) return;
-            e.preventDefault();
-            const delta = e.deltaY < 0 ? 0.14 : -0.14;
-            setZoom((z) => Math.max(0.5, Math.min(3.5, Number((z + delta).toFixed(2)))));
-          }}
-        >
+        <div className={`stage-viewport ${stageBg}`}>
           <canvas
             ref={canvasRef}
             width={512}
@@ -385,6 +388,7 @@ export function StudioCanvas({
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                 <span style={{ fontSize: 11, color: "var(--lg-muted)", whiteSpace: "nowrap" }}>فریم</span>
                 <Slider
+                  dir="ltr"
                   aria-label="فریم انیمیشن"
                   min={0}
                   max={Math.max(1, totalFrames - 1)}
